@@ -10,6 +10,7 @@ export const DEMO_COMPANIES: Record<string, Company> = {
     active: true,
     city: 'Mendoza',
     country: 'Argentina',
+    province: 'Mendoza',
   },
   '2': {
     id: '20',
@@ -19,5 +20,6 @@ export const DEMO_COMPANIES: Record<string, Company> = {
     active: true,
     city: 'San Juan',
     country: 'Argentina',
+    province: 'San Juan',
   },
 }
