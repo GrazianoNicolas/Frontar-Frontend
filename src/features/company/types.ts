@@ -8,4 +8,5 @@ export type Company = {
   active: boolean
   city: string
   country: string
+  province: string
 }

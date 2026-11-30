@@ -7,6 +7,7 @@ import {LoginPage} from '@/pages/LoginPage';
 import {NotFoundPage} from '@/pages/NotFoundPage';
 import {PerfilPage} from '@/pages/PerfilPage';
 import {TruckloadPage} from '@/pages/TruckloadPage';
+import { CompanyPage } from './pages/CompanyPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -17,9 +18,9 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <InicioPage /> },
-          { path: 'perfil', element: <PerfilPage /> },
+          { path: 'Perfil', element: <PerfilPage /> },
           { path: 'Cargas', element: <TruckloadPage /> },
-          { path: 'Empresas', element: <TruckloadPage /> },
+          { path: 'Empresas', element: <CompanyPage /> },
           {
             element: <RequireRole roles={['admin']} />,
             children: [

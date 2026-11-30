@@ -1,5 +1,5 @@
 import type {Role} from '@/features/auth'
-import { Building2, House, Settings, Truck, UserRound } from 'lucide-react'
+import { Building, Building2, House, Settings, Truck, UserRound } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export type NavItem={
@@ -12,8 +12,9 @@ export type NavItem={
 
 export const NAV_ITEMS:NavItem[]=[
     {to:'/',label:'Inicio',icon:House},
-    {to:'/transportistas',label:'Transportistas',icon:Truck},
+    {to:'/cargas',label:'Cargas',icon:Truck},
     {to:'/empresas',label:'Empresas',icon:Building2},
+    {to: '/empresa', label: 'Mi empresa', icon: Building },
     {to:'/perfil',label:'Mi Perfil',icon:UserRound},
     {to:'/configuracion',label:'Configuracion',icon:Settings,roles:['admin']},
 ]
