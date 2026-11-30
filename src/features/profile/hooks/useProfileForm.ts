@@ -26,9 +26,9 @@ export function useProfileForm(user: User) {
     }
   }, [user])
 
-  // Estado derivado: no se guarda, se calcula en cada render.
+  
   const isDirty = JSON.stringify(values) !== JSON.stringify(saved)
-​
+
   const setField: SetField = (field, value) => {
     setValues((prev) => (prev ? { ...prev, [field]: value } : prev))
     setErrors((prev) => ({ ...prev, [field]: undefined }))
@@ -38,14 +38,14 @@ export function useProfileForm(user: User) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!values) return
-​
+
     const newErrors = validateProfile(values)
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) {
       setMessage('Revisá los campos marcados')
       return
     }
-​
+
     setSaving(true)
     setMessage('')
     try {
@@ -58,6 +58,6 @@ export function useProfileForm(user: User) {
       setSaving(false)
     }
   }
-​
+
   return { values, errors, saving, message, isDirty, setField, handleSubmit }
 }

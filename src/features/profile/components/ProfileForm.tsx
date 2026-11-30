@@ -7,6 +7,7 @@ import { ContactSection } from './ContactSection'
 import { PersonalInfoSection } from './PersonalInfoSection'
 import type { SectionProps } from './PersonalInfoSection'
 import { WorkInfoSection } from './WorkInfoSection'
+import { PasswordSection } from './PasswordSection'
 
 type ProfileFormProps = SectionProps & {
   role: string
@@ -40,7 +41,7 @@ export function ProfileForm({
           <Separator />
           <ContactSection {...fields} loginEmail={loginEmail} />
           <Separator />
-​
+
           <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
             <p role="status" className="text-sm text-muted-foreground">
               {message}
@@ -55,7 +56,10 @@ export function ProfileForm({
             </Button>
           </div>
         </form>
-​
+
+       <Separator />
+        <PasswordSection />
+
       </CardContent>
     </Card>
   )
