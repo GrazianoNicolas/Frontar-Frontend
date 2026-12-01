@@ -12,6 +12,10 @@ import { CompaniesPage } from './pages/CompaniesPage'
 import { Navigate } from 'react-router'
 import { AccountLayout } from '@/components/layout/AccountLayout'
 import { CompanyDetailPage } from '@/pages/CompanyDetailPage'
+import { WaybillDetailPage } from './pages/WaybillDetailPage'
+import { LoadDetailPage } from '@/pages/LoadDetailPage'
+import { LoadPage } from '@/pages/LoadPage'
+
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   {
@@ -24,6 +28,15 @@ export const router = createBrowserRouter([
           { path: 'Cargas', element: <TruckloadPage /> },
           { path: 'Empresas', element: <CompaniesPage /> },
           { path: 'empresas/:companyId', element: <CompanyDetailPage /> },
+          {
+          // El viaje: LoadPage pide el MIC una vez y muestra las ventanas; adentro, el MIC o una CRT.
+          path: 'loads/:loadId',
+          element: <LoadPage />,
+          children: [
+            { index: true, element: <LoadDetailPage /> },
+            { path: 'crt/:waybillNumber', element: <WaybillDetailPage /> },
+          ],
+        },
           {
           path: 'Cuenta',
           element: <AccountLayout />,

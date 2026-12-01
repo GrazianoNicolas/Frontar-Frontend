@@ -1,5 +1,6 @@
 import { ArrowRight, MapPin } from 'lucide-react'
 import { Link } from 'react-router'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Card,
   CardAction,
@@ -9,20 +10,28 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import type { Load } from '../types'
 import { StatusBadge } from './StatusBadge'
 
 type LoadCardProps = {
   load: Load
+  selected?: boolean
+  onToggle?: () => void // si no viene, la tarjeta no tiene check
 }
 
-export function LoadCard({ load }: LoadCardProps) {
+export function LoadCard({ load, selected = false, onToggle }: LoadCardProps) {
   const { mic, company, origin, destination, location, status, crts, products } = load
 
   return (
-    <Card className="transition-colors hover:border-blue-300">
+    <Card className={cn('transition-colors hover:border-blue-300', selected && 'border-brand/40 bg-brand/5')}>
       <CardHeader>
-        <CardTitle className="text-lg font-bold">{mic}</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-lg font-bold">
+          {onToggle && <Checkbox aria-label={`Seleccionar ${mic}`} checked={selected} onCheckedChange={onToggle} />}
+          <Link to={`/loads/${load.id}`} className="hover:underline">
+            {mic}
+          </Link>
+        </CardTitle>
         <CardDescription>{company}</CardDescription>
         <CardAction>
           <StatusBadge status={status} />
@@ -51,7 +60,7 @@ export function LoadCard({ load }: LoadCardProps) {
           {crts.map((crt) => (
             <li key={crt} className="flex-1">
               <Link
-                to={`/waybills/${crt}`}
+                to={`/loads/${load.id}/crt/${crt}`}
                 className="block rounded-md border py-2 text-center text-sm text-muted-foreground transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
               >
                 {crt}

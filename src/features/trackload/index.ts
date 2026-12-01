@@ -1,6 +1,8 @@
-export { PaginatedLoads } from './components/PaginatedLoads';
-export { DEMO_LOADS } from './api/demoLoads';
-export type { Load, LoadStatus, LoadsView } from './types';
-export { LoadsList } from './components/LoadsList';
-export { LoadsHeader } from './components/LoadsHeader'
 export { CompanyLoads } from './components/CompanyLoads'
+export { LoadDetail } from './components/LoadDetail'
+export { LoadsBoard } from './components/LoadsBoard'
+export { LoadWorkspace } from './components/LoadWorkspace'
+export { LoadsHeader } from './components/LoadsHeader'
+export { PaginatedLoads } from './components/PaginatedLoads'
+export { WaybillDetail } from './components/WaybillDetail'
+export type { Load, LoadDetail as LoadDetailData, LoadStatus, LoadsView } from './types'

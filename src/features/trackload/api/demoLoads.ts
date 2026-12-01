@@ -1,4 +1,3 @@
-
 import type { Load } from '../types'
 ​
 // Sample data until we have the backend.
@@ -25,7 +24,7 @@ export const DEMO_LOADS: Load[] = [
     crts: ['CRT-221', 'CRT-222'],
     products: 2,
   },
-    {
+  {
     id: '3',
     mic: 'MIC-1237',
     company: 'Cuyo Logística S.A.',

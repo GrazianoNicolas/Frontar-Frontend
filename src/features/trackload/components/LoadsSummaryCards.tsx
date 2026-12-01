@@ -17,7 +17,7 @@ type Stat = {
 
 export function LoadsSummaryCards({ summary }: LoadsSummaryCardsProps) {
   const stats: Stat[] = [
-    { label: 'Cargas activas', value: summary.all, Icon: Truck, color: 'bg-muted text-foreground' },
+    { label: 'Cargas activas', value: summary.all - summary.delivered, Icon: Truck, color: 'bg-muted text-foreground' },
     { label: 'En tránsito', value: summary.in_transit, Icon: Route, color: 'bg-emerald-50 text-emerald-700' },
     { label: 'En aduana', value: summary.customs, Icon: Building2, color: 'bg-amber-50 text-amber-700' },
     { label: 'Cartas de porte', value: summary.waybills, Icon: FileText, color: 'bg-blue-50 text-blue-700' },

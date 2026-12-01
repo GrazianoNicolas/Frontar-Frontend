@@ -1,4 +1,6 @@
-import { ArrowRight, MapPin } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react'
+import { Link } from 'react-router'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
@@ -6,20 +8,36 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import type { Load } from '../types';
-import { StatusBadge } from './StatusBadge';
+} from '@/components/ui/table'
+import type { Selection } from '@/shared/hooks/useSelection'
+import type { Load } from '../types'
+import { StatusBadge } from './StatusBadge'
 
 type LoadsTableProps = {
   loads: Load[]
+  selection?: Selection // si no viene, no hay checks
 }
 
-export function LoadsTable({ loads }: LoadsTableProps) {
+export function LoadsTable({ loads, selection }: LoadsTableProps) {
+  const ids = loads.map((load) => load.id)
+  const checkedCount = selection ? ids.filter(selection.isSelected).length : 0
+  const allChecked = checkedCount > 0 && checkedCount === ids.length
+
   return (
     <div className="rounded-xl border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
+            {selection && (
+              <TableHead className="w-10 pl-4">
+                <Checkbox
+                  aria-label="Seleccionar todas las de esta página"
+                  checked={allChecked}
+                  indeterminate={checkedCount > 0 && !allChecked}
+                  onCheckedChange={(checked) => selection.setMany(ids, checked)}
+                />
+              </TableHead>
+            )}
             <TableHead>MIC / Empresa</TableHead>
             <TableHead>Recorrido</TableHead>
             <TableHead>Ubicación</TableHead>
@@ -29,9 +47,20 @@ export function LoadsTable({ loads }: LoadsTableProps) {
         </TableHeader>
         <TableBody>
           {loads.map((load) => (
-            <TableRow key={load.id}>
+            <TableRow key={load.id} data-state={selection?.isSelected(load.id) ? 'selected' : undefined}>
+              {selection && (
+                <TableCell className="pl-4">
+                  <Checkbox
+                    aria-label={`Seleccionar ${load.mic}`}
+                    checked={selection.isSelected(load.id)}
+                    onCheckedChange={() => selection.toggle(load.id)}
+                  />
+                </TableCell>
+              )}
               <TableCell>
-                <p className="font-bold">{load.mic}</p>
+                <Link to={`/loads/${load.id}`} className="font-bold hover:underline">
+                  {load.mic}
+                </Link>
                 <p className="text-xs text-muted-foreground">{load.company}</p>
               </TableCell>
               <TableCell>
@@ -52,7 +81,9 @@ export function LoadsTable({ loads }: LoadsTableProps) {
               </TableCell>
               <TableCell className="space-x-3 font-medium text-blue-700">
                 {load.crts.map((crt) => (
-                  <span key={crt}>{crt}</span>
+                  <Link key={crt} to={`/loads/${load.id}/crt/${crt}`} className="hover:underline">
+                    {crt}
+                  </Link>
                 ))}
               </TableCell>
             </TableRow>

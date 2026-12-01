@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth'
 import { IconButton } from '@/shared/components/IconButton'
 import { ListPagination } from '@/shared/components/ListPagination'
+import { useSelection } from '@/shared/hooks/useSelection'
 import { COMPANIES_PAGE_SIZE, EMPTY_FILTERS } from '../constants'
 import { useCompanies } from '../hooks/useCompanies'
 import type { Company, CompanyFilters } from '../types'
@@ -13,32 +14,58 @@ import { CompaniesTable } from './CompaniesTable'
 import { CompaniesToolbar } from './CompaniesToolbar'
 import { CompanyFormDialog } from './CompanyFormDialog'
 import { DeleteCompanyDialog } from './DeleteCompanyDialog'
+import { SelectionBar } from './SelectionBar'
 
 type FormState = { open: false } | { open: true; company: Company | null }
 
 export function CompaniesScreen() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
-  const { companies, loading, error, create, update, setActive } = useCompanies()
+  const { companies, loading, error, create, update, setActive, setManyActive } = useCompanies()
   const [filters, setFilters] = useState<CompanyFilters>(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
   const [form, setForm] = useState<FormState>({ open: false })
-  const [toDelete, setToDelete] = useState<Company | null>(null)
+  const [toDelete, setToDelete] = useState<Company[]>([]) // [] = diálogo cerrado
   const [formKey, setFormKey] = useState(0)
+  const selection = useSelection()
 
   const filtered = filterCompanies(companies, filters)
   const counts = countByStatus(companies)
 
-  
+  // Paginamos lo filtrado. Si borraste la última de una página, `current` no se pasa del total.
   const totalPages = Math.max(1, Math.ceil(filtered.length / COMPANIES_PAGE_SIZE))
   const current = Math.min(page, totalPages)
   const start = (current - 1) * COMPANIES_PAGE_SIZE
   const visible = filtered.slice(start, start + COMPANIES_PAGE_SIZE)
 
+  // Sólo se tilda lo que estás viendo. Por eso, al cambiar de filtro o de página, la selección se limpia:
+  // así nunca borrás algo que no tenés en pantalla.
+  const selectedCompanies = visible.filter((company) => selection.isSelected(company.id))
+
   // Cada vez que cambia un filtro, volvemos a la página 1.
   function changeFilters(next: CompanyFilters) {
     setFilters(next)
     setPage(1)
+    selection.clear()
+  }
+
+  function changePage(next: number) {
+    setPage(next)
+    selection.clear()
+  }
+
+  async function handleBulkAction() {
+    if (filters.status === 'inactive') {
+      await setManyActive(selectedCompanies.map((company) => company.id), true)
+      selection.clear()
+    } else {
+      setToDelete(selectedCompanies) // primero pregunta
+    }
+  }
+
+  async function confirmDelete() {
+    await setManyActive(toDelete.map((company) => company.id), false)
+    selection.clear()
   }
 
   function openForm(company: Company | null) {
@@ -49,7 +76,7 @@ export function CompaniesScreen() {
   const actions = {
     canDelete: isAdmin,
     onEdit: (company: Company) => openForm(company),
-    onDelete: (company: Company) => setToDelete(company),
+    onDelete: (company: Company) => setToDelete([company]),
     onReactivate: (company: Company) => setActive(company.id, true),
   }
 
@@ -84,14 +111,23 @@ export function CompaniesScreen() {
         </div>
       ) : (
         <>
-          <CompaniesTable companies={visible} {...actions} />
-          <CompaniesCards companies={visible} {...actions} />
+          {selectedCompanies.length > 0 && (
+            <SelectionBar
+              count={selectedCompanies.length}
+              mode={filters.status === 'inactive' ? 'reactivate' : 'delete'}
+              onAction={handleBulkAction}
+              onClear={selection.clear}
+            />
+          )}
+          {/* Los checks son sólo para el admin: es el único que puede borrar y reactivar. */}
+          <CompaniesTable companies={visible} selection={isAdmin ? selection : undefined} {...actions} />
+          <CompaniesCards companies={visible} selection={isAdmin ? selection : undefined} {...actions} />
 
           <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
             <p className="text-sm text-muted-foreground">
               Mostrando {start + 1}–{start + visible.length} de {filtered.length}
             </p>
-            {totalPages > 1 && <ListPagination page={current} totalPages={totalPages} onChange={setPage} />}
+            {totalPages > 1 && <ListPagination page={current} totalPages={totalPages} onChange={changePage} />}
           </div>
         </>
       )}
@@ -107,11 +143,11 @@ export function CompaniesScreen() {
       />
 
       <DeleteCompanyDialog
-        company={toDelete}
+        companies={toDelete}
         onOpenChange={(open) => {
-          if (!open) setToDelete(null)
+          if (!open) setToDelete([])
         }}
-        onConfirm={(company) => setActive(company.id, false)}
+        onConfirm={confirmDelete}
       />
     </div>
   )

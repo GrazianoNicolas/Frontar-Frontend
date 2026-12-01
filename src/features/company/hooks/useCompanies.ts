@@ -3,6 +3,7 @@ import { useAuth } from '@/features/auth'
 import {
   createCompany,
   listCompanies,
+  setCompaniesActive,
   setCompanyActive,
   updateCompany,
 } from '../api/companyService'
@@ -44,7 +45,12 @@ export function useCompanies() {
     const company = await createCompany(currentUser(), input)
     setCompanies((prev) => [...(prev ?? []), company])
   }
-
+  
+  async function setManyActive(ids: string[], active: boolean) {
+    const changed = await setCompaniesActive(currentUser(), ids, active)
+    const byId = new Map(changed.map((c) => [c.id, c]))
+    setCompanies((prev) => prev?.map((c) => byId.get(c.id) ?? c) ?? null)
+  }
   async function update(id: string, input: CompanyInput) {
     replace(await updateCompany(currentUser(), id, input))
   }
@@ -60,5 +66,6 @@ export function useCompanies() {
     create,
     update,
     setActive,
+    setManyActive,
   }
 }

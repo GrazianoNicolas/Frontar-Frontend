@@ -99,7 +99,7 @@ export function CompanyDetail({ companyId, children }: CompanyDetailProps) {
             onSubmit={update}
           />
           <DeleteCompanyDialog
-            company={deleting ? company : null}
+            companies={deleting ? [company] : []}
             onOpenChange={(open) => {
               if (!open) setDeleting(false)
             }}

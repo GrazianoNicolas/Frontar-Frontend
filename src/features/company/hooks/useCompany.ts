@@ -13,7 +13,7 @@ type Result = {
 export function useCompany(id: string) {
   const { user } = useAuth()
   const [result, setResult] = useState<Result>({})
-
+  
   useEffect(() => {
     if (!user) return
     let active = true

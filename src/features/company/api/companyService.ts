@@ -116,3 +116,13 @@ export async function setCompanyActive(user: User, id: string, active: boolean):
   writeAll(companies.map((c) => (c.id === id ? updated : c)))
   return updated
 }
+
+export async function setCompaniesActive(user: User, ids: string[], active: boolean): Promise<Company[]> {
+  await wait(500)
+  onlyAdmin(user)
+  const companies = readAll()
+  const wanted = new Set(ids)
+  const next = companies.map((c) => (wanted.has(c.id) ? { ...c, active } : c))
+  writeAll(next)
+  return next.filter((c) => wanted.has(c.id))
+}

@@ -1,17 +1,16 @@
 import { useAuth } from '@/features/auth'
-// import {Navigate, useLocation} from 'react-router';
+import { LoadsBoard } from '@/features/trackload'
 
 export function InicioPage() {
-  const {user}=useAuth();
-    // const location = useLocation()
-    // const from = (location.state as { from?: string } | null)?.from ?? '/'
-
-    // if (user) return <Navigate to={from} replace/>
+  const { user } = useAuth()
 
   return (
-    <section className="grid gap-2">
-      <h1 className="text-2xl font-semibold">CompanyPage</h1>
-      <p>Bienvenido. Desde el menú de arriba podés moverte por la app.</p>
-    </section>
+    <div className="grid gap-6">
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">Hola, {user?.name}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Así están tus viajes ahora. Empezá por la columna roja.</p>
+      </header>
+      <LoadsBoard />
+    </div>
   )
 }

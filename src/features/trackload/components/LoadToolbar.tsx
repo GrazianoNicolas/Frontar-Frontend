@@ -14,8 +14,7 @@ type LoadsToolbarProps = {
 
 const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'Todas' },
-  { value: 'in_transit', label: STATUS_LABELS.in_transit },
-  { value: 'customs', label: STATUS_LABELS.customs },
+  ...LOAD_STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] })),
 ]
 
 export function LoadsToolbar({ search, onSearchChange, status, onStatusChange, summary }: LoadsToolbarProps) {

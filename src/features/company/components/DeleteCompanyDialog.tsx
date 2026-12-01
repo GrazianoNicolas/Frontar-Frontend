@@ -12,19 +12,20 @@ import {
 import type { Company } from '../types'
 
 type DeleteCompanyDialogProps = {
-  company: Company | null // null = cerrado
+  companies: Company[] // una, varias, o ninguna (= cerrado)
   onOpenChange: (open: boolean) => void
-  onConfirm: (company: Company) => Promise<void>
+  onConfirm: () => Promise<void>
 }
 
-export function DeleteCompanyDialog({ company, onOpenChange, onConfirm }: DeleteCompanyDialogProps) {
+// Sirve para borrar una sola empresa o varias tildadas: sólo cambia el texto.
+export function DeleteCompanyDialog({ companies, onOpenChange, onConfirm }: DeleteCompanyDialogProps) {
   const [saving, setSaving] = useState(false)
+  const single = companies.length === 1
 
   async function handleConfirm() {
-    if (!company) return
     setSaving(true)
     try {
-      await onConfirm(company)
+      await onConfirm()
       onOpenChange(false)
     } finally {
       setSaving(false)
@@ -32,15 +33,24 @@ export function DeleteCompanyDialog({ company, onOpenChange, onConfirm }: Delete
   }
 
   return (
-    <AlertDialog open={company !== null} onOpenChange={onOpenChange}>
+    <AlertDialog open={companies.length > 0} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>¿Borrar {company?.name}?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {single ? `¿Borrar ${companies[0].name}?` : `¿Borrar ${companies.length} empresas?`}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            Deja de aparecer en las listas y nadie más la va a ver. Si te equivocaste, la podés recuperar
-            desde "Borradas".
+            {single ? 'Deja' : 'Dejan'} de aparecer en las listas y nadie más {single ? 'la' : 'las'} va a ver. Si te
+            equivocaste, {single ? 'la' : 'las'} podés recuperar desde "Borradas".
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {!single && companies.length > 0 && (
+          <ul className="max-h-40 list-disc overflow-y-auto pl-5 text-sm">
+            {companies.map((company) => (
+              <li key={company.id}>{company.name}</li>
+            ))}
+          </ul>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={saving} onClick={handleConfirm}>

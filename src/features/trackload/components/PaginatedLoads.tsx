@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { useDebouncedValue } from '@/shared/hooks/useDeboundcedValue'
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useIsDesktop } from '@/shared/hooks/useIsDesktop'
+import { useSelection } from '@/shared/hooks/useSelection'
 import { useLoads } from '../hooks/useLoads'
 import type { LoadsParams, StatusFilter } from '../types'
 import { LoadsList } from './LoadsList'
-import { LoadsPagination } from './LoadsPagination'
+import { ListPagination } from '@/shared/components/ListPagination'
 import { LoadsSummaryCards } from './LoadsSummaryCards'
-import { LoadsToolbar } from './LoadToolbar'
+import { LoadsToolbar } from './LoadsToolbar'
+import { StatusSelectionBar } from './StatusSelectionBar'
 
 const PAGE_SIZE = 12
 
@@ -18,6 +20,7 @@ export function PaginatedLoads() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
   const debouncedSearch = useDebouncedValue(search)
+  const selection = useSelection()
 
   const params: LoadsParams = {
     ...(isDesktop ? { page, limit: PAGE_SIZE } : { page: 1, limit: PAGE_SIZE * mobilePages }),
@@ -25,12 +28,20 @@ export function PaginatedLoads() {
     status: status === 'all' ? undefined : status,
   }
 
-  const { loads, total, summary, loading, error } = useLoads(params)
+  const { loads, total, summary, loading, error, changeLoadsStatus } = useLoads(params)
+  const selectedIds = loads.filter((load) => selection.isSelected(load.id)).map((load) => load.id)
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
+  // Al cambiar de filtro o de página se limpia la selección: sólo cambiás lo que tenés a la vista.
   function backToFirstPage() {
     setPage(1)
     setMobilePages(1)
+    selection.clear()
+  }
+
+  function changePage(next: number) {
+    setPage(next)
+    selection.clear()
   }
 
   function changeSearch(value: string) {
@@ -51,7 +62,7 @@ export function PaginatedLoads() {
   } else if (total === 0) {
     content = <p className="text-muted-foreground">No encontramos cargas con esos filtros.</p>
   } else {
-    content = <LoadsList loads={loads} total={total} />
+    content = <LoadsList loads={loads} total={total} selection={selection} />
   }
 
   return (
@@ -66,11 +77,20 @@ export function PaginatedLoads() {
         summary={summary}
       />
 
+      {selectedIds.length > 0 && (
+        <StatusSelectionBar
+          count={selectedIds.length}
+          noun={['carga', 'cargas']}
+          onChangeStatus={(status) => changeLoadsStatus(selectedIds, status)}
+          onClear={selection.clear}
+        />
+      )}
+
       {content}
 
       {total > 0 &&
         (isDesktop ? (
-          <LoadsPagination page={page} totalPages={totalPages} onChange={setPage} />
+          <ListPagination page={page} totalPages={totalPages} onChange={changePage} />
         ) : (
           loads.length < total && (
             <Button variant="outline" disabled={loading} onClick={() => setMobilePages((n) => n + 1)}>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getLoads } from '../api/loadsService'
-import type { LoadsPage, LoadsParams } from '../types'
+import { getLoads, setLoadsStatus } from '../api/loadsService'
+import type { LoadStatus, LoadsPage, LoadsParams } from '../types'
 
 type Result = {
   key: string
@@ -9,7 +9,9 @@ type Result = {
 }
 
 export function useLoads({ page, limit, search = '', status }: LoadsParams) {
-  const key = `${page}:${limit}:${search}:${status ?? 'all'}`
+  // `version` sube cada vez que cambiamos algo, así la lista se vuelve a pedir.
+  const [version, setVersion] = useState(0)
+  const key = `${page}:${limit}:${search}:${status ?? 'all'}:${version}`
   const [result, setResult] = useState<Result>({ key: '' })
 
   useEffect(() => {
@@ -27,9 +29,15 @@ export function useLoads({ page, limit, search = '', status }: LoadsParams) {
     return () => {
       active = false
     }
-   }, [key, page, limit, search, status])
+  }, [key, page, limit, search, status])
+
+  async function changeLoadsStatus(ids: string[], newStatus: LoadStatus) {
+    await setLoadsStatus(ids, newStatus)
+    setVersion((v) => v + 1)
+  }
 
   return {
+    changeLoadsStatus,
     loads: result.data?.items ?? [],
     total: result.data?.total ?? 0,
     summary: result.data?.summary,
