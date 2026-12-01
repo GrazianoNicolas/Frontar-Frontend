@@ -1,3 +1,5 @@
+export { CompaniesScreen } from './components/CompaniesScreen'
+export { CompanyDetail } from './components/CompanyDetails'
 export { CompanyScreen } from './components/CompanyScreen'
 export { useMyCompany } from './hooks/useMyCompany'
 export type { Company, CompanyType } from './types'

@@ -6,7 +6,7 @@ import { useMyCompany } from '@/features/company'
 export function LoadsHeader() {
   const { company } = useMyCompany()
   const canCreateLoads = company?.type === 'shipper'
-​
+
   return (
     <header className="flex items-start justify-between gap-3">
       <div>

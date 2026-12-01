@@ -10,3 +10,20 @@ export type Company = {
   country: string
   province: string
 }
+
+export type CompanyInput = Omit<Company, 'id' | 'active'>
+
+export type CompanyErrors = Partial<Record<keyof CompanyInput, string>>
+
+export type CompanyStatus = 'active' | 'inactive'
+
+export const ALL = 'all' // "sin filtro" en los desplegables
+
+export type CompanyFilters = {
+  status: CompanyStatus
+  type: CompanyType | typeof ALL
+  country: string // un país, o ALL
+  province: string
+  city: string
+  search: string
+}
