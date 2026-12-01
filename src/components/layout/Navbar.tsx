@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Logo } from '@/components/Logo'
 import { MobileNav } from './MobileNav'
-import { NAV_ITEMS } from './NavItems'
+import { NAV_ITEMS } from './navItems'
 import { NavItemLink } from './NavItemLink'
 import { UserMenu } from './UserMenu'
 

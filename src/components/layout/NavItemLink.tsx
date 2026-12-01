@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router'
 import { cn } from '@/lib/utils'
-import type { NavItem } from './NavItems'
+import type { NavItem } from './navItems'
 ​
 type NavItemLinkProps = {
   item: NavItem

@@ -14,6 +14,6 @@ export const NAV_ITEMS:NavItem[]=[
     {to:'/',label:'Inicio',icon:House},
     {to:'/cargas',label:'Cargas',icon:Truck},
     {to:'/empresas',label:'Empresas',icon:Building2},
-    { to: '/cuenta', label: 'Mi cuenta', icon: CircleUserRound },
+    {to: '/cuenta', label: 'Mi cuenta', icon: CircleUserRound },
     
 ]

@@ -19,7 +19,7 @@ type FormState = { open: false } | { open: true; company: Company | null }
 export function CompaniesScreen() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
-//   const { companies, loading, error, create, update, setActive } = useCompanies()
+  const { companies, loading, error, create, update, setActive } = useCompanies()
   const [filters, setFilters] = useState<CompanyFilters>(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
   const [form, setForm] = useState<FormState>({ open: false })
@@ -29,7 +29,7 @@ export function CompaniesScreen() {
   const filtered = filterCompanies(companies, filters)
   const counts = countByStatus(companies)
 
-  // Paginamos lo filtrado. Si borraste la última de una página, `current` no se pasa del total.
+  
   const totalPages = Math.max(1, Math.ceil(filtered.length / COMPANIES_PAGE_SIZE))
   const current = Math.min(page, totalPages)
   const start = (current - 1) * COMPANIES_PAGE_SIZE

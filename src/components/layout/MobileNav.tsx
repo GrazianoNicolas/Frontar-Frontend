@@ -3,7 +3,7 @@ import { Menu } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { NAV_ITEMS } from './NavItems'
+import { NAV_ITEMS } from './navItems'
 import { NavItemLink } from './NavItemLink'
 
 export function MobileNav() {

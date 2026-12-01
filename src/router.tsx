@@ -9,7 +9,9 @@ import {PerfilPage} from '@/pages/PerfilPage';
 import {TruckloadPage} from '@/pages/TruckloadPage';
 import { CompanyPage } from './pages/CompanyPage'
 import { CompaniesPage } from './pages/CompaniesPage'
-
+import { Navigate } from 'react-router'
+import { AccountLayout } from '@/components/layout/AccountLayout'
+import { CompanyDetailPage } from '@/pages/CompanyDetailPage'
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   {
@@ -19,16 +21,19 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <InicioPage /> },
-          { path: 'Perfil', element: <PerfilPage /> },
           { path: 'Cargas', element: <TruckloadPage /> },
           { path: 'Empresas', element: <CompaniesPage /> },
-          { path: 'Empresa', element: <CompanyPage /> },
+          { path: 'empresas/:companyId', element: <CompanyDetailPage /> },
           {
-            element: <RequireRole roles={['admin']} />,
-            children: [
-              { path: 'configuracion', element: <ConfiguracionPage /> },
-            ],
-          },
+          path: 'Cuenta',
+          element: <AccountLayout />,
+          children: [
+            { index: true, element: <Navigate to="perfil" replace /> },
+            { path: 'empresa', element: <CompanyPage /> },
+            { path: 'perfil', element: <PerfilPage /> },
+            { path: 'configuracion', element: <ConfiguracionPage /> },
+          ],
+        },
         ],
       },
     ],

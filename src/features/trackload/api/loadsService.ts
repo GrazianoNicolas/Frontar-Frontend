@@ -1,18 +1,19 @@
 import type { Load, LoadsPage, LoadsParams, LoadsSummary } from '../types'
 import { DEMO_LOADS } from './demoLoads'
-​
+import { DEMO_COMPANY_LOADS } from './demoCompanyLoads'
+
 // 30 fake loads, built from the sample ones.
 const ALL_LOADS: Load[] = Array.from({ length: 30 }, (_, i) => {
   const base = DEMO_LOADS[i % DEMO_LOADS.length]
   return { ...base, id: String(i + 1), mic: `MIC-${1235 + i}` }
 })
-​
+
 function matchesSearch(load: Load, text: string) {
   if (text === '') return true
   const fields = [load.mic, load.company, load.origin.city, load.destination.city, ...load.crts]
   return fields.some((field) => field.toLowerCase().includes(text))
 }
-​
+
 function summarize(loads: Load[]): LoadsSummary {
   return {
     all: loads.length,
@@ -22,7 +23,7 @@ function summarize(loads: Load[]): LoadsSummary {
     waybills: loads.reduce((sum, load) => sum + load.crts.length, 0),
   }
 }
-​
+
 // Simulates GET /api/loads?page=1&limit=12&search=...&status=...
 export function getLoads({ page, limit, search = '', status }: LoadsParams): Promise<LoadsPage> {
   return new Promise((resolve) => {
@@ -38,5 +39,13 @@ export function getLoads({ page, limit, search = '', status }: LoadsParams): Pro
         summary: summarize(ALL_LOADS),
       })
     }, 500)
+  })
+}
+
+// Simulates GET /api/loads?company=:id
+// Las cargas donde la empresa es origen, destino o transportista (como /shipping?company= de tu API).
+export function getCompanyLoads(companyId: string): Promise<Load[]> {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(DEMO_COMPANY_LOADS[companyId] ?? []), 500)
   })
 }
