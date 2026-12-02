@@ -1,56 +1,35 @@
 import type { Row } from 'exceljs' // `import type` sólo trae el tipo: no suma nada al bundle
-import { OUTCOME_LABELS } from '../constants'
-import type { DateRange, HistoryItem } from '../types'
+import { OUTCOME_FILTERS } from '../constants'
+import type { DateRange, HistoryItem, LoadOutcome } from '../types'
+import { pickColumns, type ExportColumnKey } from './exportColumns'
 
 const BRAND = 'FF14294A' // el azul de FRONTAR, en ARGB (el Excel quiere la transparencia adelante)
 
 // Arma un .xlsx con dos hojas y lo descarga:
-//  - "Viajes": una fila por MIC, con todo lo que hace falta para cobrarlo.
+//  - "Viajes": una fila por MIC, con las columnas que elegiste (ver exportColumns.ts).
 //  - "Por transportista": cuántos viajes facturables tiene cada uno, para pasarle la cuenta del mes.
 // exceljs pesa casi 1 MB: con import() se baja recién cuando alguien toca "Exportar", no al abrir la app.
-export async function exportHistory(items: HistoryItem[], range: DateRange) {
+export async function exportHistory(
+  items: HistoryItem[],
+  range: DateRange,
+  outcomes: LoadOutcome[],
+  columnKeys: ExportColumnKey[],
+) {
   const { default: ExcelJS } = await import('exceljs')
   const book = new ExcelJS.Workbook()
   book.creator = 'FRONTAR'
 
   // ---- Hoja 1: Viajes ----
   const trips = book.addWorksheet('Viajes', { views: [{ state: 'frozen', ySplit: 1 }] })
-  trips.columns = [
-    { header: 'MIC', key: 'mic', width: 12 },
-    { header: 'CRT', key: 'crts', width: 22 },
-    { header: 'Transportista', key: 'carrier', width: 28 },
-    { header: 'CUIT/RUT', key: 'taxId', width: 16 },
-    { header: 'Remitente', key: 'sender', width: 26 },
-    { header: 'Destinatario', key: 'receiver', width: 28 },
-    { header: 'Origen', key: 'origin', width: 22 },
-    { header: 'Destino', key: 'destination', width: 22 },
-    { header: 'Salida', key: 'departedAt', width: 17, style: { numFmt: 'dd/mm/yyyy hh:mm' } },
-    { header: 'Cierre', key: 'closedAt', width: 17, style: { numFmt: 'dd/mm/yyyy hh:mm' } },
-    { header: 'Resultado', key: 'outcome', width: 13 },
-    { header: 'Motivo', key: 'note', width: 40 },
-    { header: 'Facturable', key: 'billable', width: 11 },
-    { header: 'Bultos', key: 'packages', width: 9, style: { numFmt: '#,##0' } },
-    { header: 'Peso (kg)', key: 'weightKg', width: 11, style: { numFmt: '#,##0' } },
-    { header: 'Valor (USD)', key: 'valueUsd', width: 13, style: { numFmt: '#,##0' } },
-  ]
+  const columns = pickColumns(columnKeys)
+  trips.columns = columns.map(({ key, header, width, numFmt }) => ({ key, header, width, style: { numFmt } }))
   for (const item of items) {
-    trips.addRow({
-      ...item,
-      crts: item.crts.join(', '),
-      carrier: item.carrier.name,
-      taxId: item.carrier.taxId,
-      origin: `${item.origin.city}, ${item.origin.country}`,
-      destination: `${item.destination.city}, ${item.destination.country}`,
-      // Fechas de verdad (no texto): así en el Excel se pueden ordenar y filtrar por mes.
-      departedAt: toExcelDate(item.departedAt),
-      closedAt: toExcelDate(item.closedAt),
-      outcome: OUTCOME_LABELS[item.outcome],
-      billable: item.billable ? 'Sí' : 'No',
-    })
+    // Una fila = { mic: 'MIC-1159', carrier: 'Logística…', … } sólo con las columnas elegidas.
+    trips.addRow(Object.fromEntries(columns.map((column) => [column.key, column.value(item)])))
   }
   styleHeader(trips.getRow(1))
   trips.autoFilter = { from: 'A1', to: { row: 1, column: trips.columnCount } }
-​
+
   // ---- Hoja 2: Por transportista ----
   const carriers = book.addWorksheet('Por transportista')
   carriers.columns = [
@@ -65,14 +44,14 @@ export async function exportHistory(items: HistoryItem[], range: DateRange) {
   styleHeader(carriers.getRow(1))
 
   const buffer = await book.xlsx.writeBuffer()
-  download(new Blob([buffer], { type: XLSX_TYPE }), `historial-${range.from}-al-${range.to}.xlsx`)
+  const fileName = `historial-${range.from}-al-${range.to}${outcomesSuffix(outcomes)}.xlsx`
+  download(new Blob([buffer], { type: XLSX_TYPE }), fileName)
 }
 
-// Excel no sabe de husos horarios: exceljs escribe la hora UTC, y en Argentina se vería 3 horas adelantada.
-// Le restamos la diferencia para que en la celda quede la hora que ves en la pantalla.
-function toExcelDate(iso: string) {
-  const date = new Date(iso)
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+// Si no están todos tildados, el nombre del archivo dice cuáles: "historial-…-entregados-incidentes.xlsx".
+function outcomesSuffix(outcomes: LoadOutcome[]) {
+  if (outcomes.length === Object.keys(OUTCOME_FILTERS).length) return ''
+  return outcomes.map((outcome) => '-' + OUTCOME_FILTERS[outcome].toLowerCase().replaceAll(' ', '-')).join('')
 }
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
