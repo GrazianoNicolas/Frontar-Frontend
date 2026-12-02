@@ -2,8 +2,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { FilterSelect } from '@/shared/components/FilterSelect'
-import { OUTCOME_LABELS } from '../constants'
-import type { DateRange, LoadOutcome } from '../types'
+import type { DateRange } from '../types'
 import { monthRange } from '../utils/dateRange'
 import type { HistoryFilters as Filters } from '../utils/filterHistory'
 
@@ -15,12 +14,7 @@ type HistoryFiltersProps = {
   carrierOptions: { value: string; label: string }[]
 }
 
-const OUTCOME_OPTIONS: { value: LoadOutcome | 'all'; label: string }[] = [
-  { value: 'all', label: 'Todos los resultados' },
-  ...(Object.keys(OUTCOME_LABELS) as LoadOutcome[]).map((value) => ({ value, label: OUTCOME_LABELS[value] })),
-]
-
-// Desde / hasta (con atajos para el mes) y dos desplegables: resultado y transportista.
+// Desde / hasta (con atajos para el mes) y el transportista. El resultado va en OutcomeFilter, a la vista.
 export function HistoryFilters({
   range,
   onRangeChange,
@@ -35,7 +29,7 @@ export function HistoryFilters({
   ]
 
   return (
-    <div className="grid gap-3 rounded-xl border bg-background p-4 lg:grid-cols-[auto_auto_1fr_1fr] lg:items-end">
+    <div className="grid gap-3 rounded-xl border bg-background p-4 lg:grid-cols-[auto_auto_1fr] lg:items-end">
       <div className="grid gap-2">
         <Label htmlFor="history-from">Desde</Label>
         <Input
@@ -57,18 +51,12 @@ export function HistoryFilters({
         />
       </div>
       <FilterSelect
-        label="Resultado"
-        value={filters.outcome}
-        options={OUTCOME_OPTIONS}
-        onChange={(outcome) => onFiltersChange({ ...filters, outcome })}
-      />
-      <FilterSelect
         label="Transportista"
         value={filters.carrier}
         options={[{ value: 'all', label: 'Todos los transportistas' }, ...carrierOptions]}
         onChange={(carrier) => onFiltersChange({ ...filters, carrier })}
       />
-      <div className="flex flex-wrap gap-2 lg:col-span-4">
+      <div className="flex flex-wrap gap-2 lg:col-span-3">
         {shortcuts.map((shortcut) => {
           const active = shortcut.range.from === range.from && shortcut.range.to === range.to
           return (

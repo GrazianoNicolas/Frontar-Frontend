@@ -64,9 +64,11 @@ export function useLoad(id: string) {
 
   // "Finalizar": cierra el viaje con un motivo (anulada, incidente u otro).
   async function close(input: CloseLoadInput) {
+    // useAuth puede dar null (sin sesión). Las rutas protegidas no te dejan llegar acá así, pero TypeScript no lo sabe.
+    if (!user) throw new Error('Tenés que iniciar sesión.')
     setResult({ id, load: await closeLoad(user, id, input) })
   }
-​
+
   const ready = result.id === id
   return {
     load: ready ? result.load : undefined,

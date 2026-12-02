@@ -32,7 +32,7 @@ export function CloseLoadDialog({ mic, onClose }: CloseLoadDialogProps) {
   const [error, setError] = useState<string>()
 
   // "Anular" es como Borrar en Empresas: sólo el admin lo ve.
-  const reasons = CLOSURE_REASON_LIST.filter((r) => !CLOSURE_REASONS[r].adminOnly || user.role === 'admin')
+  const reasons = CLOSURE_REASON_LIST.filter((r) => !CLOSURE_REASONS[r].adminOnly || user?.role === 'admin')
 
   // Cada vez que se abre, arranca limpio.
   function handleOpenChange(next: boolean) {

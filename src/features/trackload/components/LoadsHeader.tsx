@@ -5,7 +5,7 @@ import { useAuth } from '@/features/auth'
 
 export function LoadsHeader() {
   const { user } = useAuth()
-  const isAdmin = user.role === 'admin' // el Historial, por ahora, sólo lo ve el admin
+  const isAdmin = user?.role === 'admin' // el Historial, por ahora, sólo lo ve el admin
 
   return (
     <header className="flex items-start justify-between gap-3">

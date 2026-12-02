@@ -161,7 +161,7 @@ const BORDERS: Record<string, { offices: Record<string, string>; customs: number
   },
 }
 const BORDER_CROSSING_HOURS = 2 // de una aduana a la otra
-​
+
 // Arma las aduanas del viaje y las llena como si el chofer hubiera ido avisando:
 // las que ya pasó tienen ingreso y egreso; en la que está, sólo ingreso.
 // `stuck` = el camión se quedó antes de llegar a esa aduana (para tener atrasados en el demo).
@@ -170,7 +170,7 @@ function buildCustomsStops(load: Load, departedAt: string, n: number, stuck: num
   const done = load.status === 'delivered' // entregada: pasó por todas
   const now = Date.now()
   let blocked = false // cuando el camión no pasó una aduana, las que siguen quedan vacías
-​
+
   return [load.origin.country, load.destination.country].map((country, i) => {
     const expectedAt = hoursAfter(departedAt, border.customs + i * BORDER_CROSSING_HOURS)
     const empty: CustomsStop = {
@@ -184,7 +184,7 @@ function buildCustomsStops(load: Load, departedAt: string, n: number, stuck: num
     const enteredAt = hoursAfter(expectedAt, 0.25)
     const leftAt = hoursAfter(enteredAt, 0.75 + ((n + i) % 3) * 0.25)
     if (done) return { ...empty, enteredAt, leftAt }
-​
+
     if (blocked || stuck === i || new Date(enteredAt).getTime() > now) {
       blocked = true
       return empty
@@ -196,7 +196,7 @@ function buildCustomsStops(load: Load, departedAt: string, n: number, stuck: num
     return { ...empty, enteredAt, leftAt }
   })
 }
-​
+
 // El estado sale del recorrido: si está adentro de una aduana, "En aduana"; si no, "En tránsito".
 function statusFrom(stops: CustomsStop[], status: LoadStatus): LoadStatus {
   if (status === 'delivered') return status
@@ -263,5 +263,6 @@ export function buildLoadDetail(load: Load, n: number): LoadDetail {
     deliveredAt: status === 'delivered' ? hoursAfter(departedAt, border.destination + 0.5) : null,
     delay: null, // lo calcula el servicio
     waybills,
+    closure: null, // lo calcula el servicio
   }
 }

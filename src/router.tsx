@@ -1,6 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
-import { ProtectedRoute, RequireRole } from '@/features/auth'
+import { ProtectedRoute } from '@/features/auth'
 import { ConfiguracionPage } from '@/pages/ConfiguracionPage'
 import { InicioPage } from '@/pages/InicioPage'
 import {LoginPage} from '@/pages/LoginPage';

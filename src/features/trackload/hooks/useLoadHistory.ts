@@ -19,7 +19,9 @@ export function useLoadHistory({ from, to }: DateRange) {
   useEffect(() => {
     let active = true
 
-    getLoadHistory(user, { from, to })
+    // Sin sesión no hay a quién preguntarle si es admin: lo tratamos como un error más.
+    const request = user ? getLoadHistory(user, { from, to }) : Promise.reject(new Error('Tenés que iniciar sesión.'))
+    request
       .then((items) => {
         if (active) setResult({ key, items })
       })

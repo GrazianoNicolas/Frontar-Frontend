@@ -84,7 +84,7 @@ export function PaginatedLoads() {
       {status === 'delivered' && (
         <p className="text-sm text-muted-foreground">
           Se ven las entregadas de los últimos {DELIVERED_VISIBLE_DAYS} días.{' '}
-          {user.role === 'admin' && (
+          {user?.role === 'admin' && (
             <Link to="/loads/history" className="font-medium text-blue-700 hover:underline">
               Las anteriores están en el Historial.
             </Link>
