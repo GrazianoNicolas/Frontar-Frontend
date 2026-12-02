@@ -40,7 +40,14 @@ export type LoadsPage = {
   total: number
   summary: LoadsSummary
 }
-
+export type ClosureReason = 'voided' | 'incident' | 'other'
+export type LoadOutcome = 'delivered' | ClosureReason
+export type LoadClosure = {
+  reason: ClosureReason
+  note: string     // qué pasó
+  closedAt: string // la pone el servidor
+  closedBy: string
+}
 export type StatusFilter = LoadStatus | 'all'
 
 // Un atraso: el camión (o la CRT) debería haber llegado y no llegó.
@@ -111,6 +118,7 @@ export type LoadDetail = Load & InternalInfo & {
   deliveredAt: string | null // la hora en que se marcó como entregada
   delay: Delay | null
   waybills: Waybill[]
+  closure: LoadClosure | null // null = no se cerró a mano
 }
 
 // Una tarjeta del tablero del Inicio: el MIC y, si está atrasado, qué CRT y por qué.

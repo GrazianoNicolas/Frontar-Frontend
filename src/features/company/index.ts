@@ -1,5 +1,7 @@
 export { CompaniesScreen } from './components/CompaniesScreen'
 export { CompanyDetail } from './components/CompanyDetail'
 export { CompanyScreen } from './components/CompanyScreen'
+export { useCompanies } from './hooks/useCompanies'
 export { useMyCompany } from './hooks/useMyCompany'
+export { formatCuit } from './utils/formatCuit'
 export type { Company, CompanyType } from './types'

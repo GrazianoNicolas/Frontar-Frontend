@@ -1,7 +1,11 @@
-import { LOAD_STATUSES } from '../constants'
+import type { User } from '@/features/auth'
+import { CLOSURE_REASONS, LOAD_STATUSES } from '../constants'
 import type {
   Attachment,
   BoardItem,
+  CloseLoadInput,
+  DateRange,
+  HistoryItem,
   InternalInfo,
   Load,
   LoadDetail,
@@ -10,28 +14,36 @@ import type {
   LoadsPage,
   LoadsParams,
   LoadsSummary,
+  NewLoad,
   Waybill,
 } from '../types'
 import { getDelay, nextStop } from '../utils/delay'
+import { fileProblem } from '../utils/files'
+import { getClosedAt, getOutcome, isActiveLoad, isBillable, isInRange } from '../utils/lifecycle'
 import { getNextStep } from '../utils/progress'
 import { DEMO_COMPANY_LOADS } from './demoCompanyLoads'
+import { DEMO_HISTORY } from './demoHistory'
 import { buildLoadDetail } from './demoLoadDetails'
 import { DEMO_LOADS } from './demoLoads'
 
-// v5: desde que el MIC tiene el recorrido por aduanas y la hora de entrega (si tenías guardada una versión vieja, se ignora).
-const STORAGE_KEY = 'frontar:loads:v5'
-const MAX_FILE_KB = 1024
+// v6: desde que un viaje se puede cerrar (closure) y hay viajes viejos para el Historial.
+const STORAGE_KEY = 'frontar:loads:v6'
 
 // 30 fake loads, built from the sample ones.
 const MY_LOADS: Load[] = Array.from({ length: 30 }, (_, i) => {
   const base = DEMO_LOADS[i % DEMO_LOADS.length]
   return { ...base, id: String(i + 1), mic: `MIC-${1235 + i}` }
 })
-const MY_LOAD_IDS = new Set(MY_LOADS.map((load) => load.id))
+const COMPANY_LOADS = Object.values(DEMO_COMPANY_LOADS).flat()
 
-// En la API real hay una sola tabla de cargas. Acá juntamos las dos listas de prueba
-// (Mis cargas y las de cada empresa) para que "Ver operación" funcione desde las dos.
-const DEMO_DETAILS: LoadDetail[] = [...MY_LOADS, ...Object.values(DEMO_COMPANY_LOADS).flat()].map(buildLoadDetail)
+// Las de la ficha de cada empresa son sólo de muestra: no van en Mis cargas ni en el Historial.
+// Todo lo demás (las 30 de prueba, las del historial y las que crees) es tuyo.
+const COMPANY_ONLY_IDS = new Set(COMPANY_LOADS.map((load) => load.id))
+const isMine = (load: Load) => !COMPANY_ONLY_IDS.has(load.id)
+
+// En la API real hay una sola tabla de cargas. Acá juntamos las listas de prueba
+// (Mis cargas, las de cada empresa y las viejas) para que "Ver operación" funcione desde todas.
+const DEMO_DETAILS: LoadDetail[] = [...[...MY_LOADS, ...COMPANY_LOADS].map(buildLoadDetail), ...DEMO_HISTORY]
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -49,7 +61,9 @@ function readStored(): LoadDetail[] {
 }
 
 // El atraso no se guarda: depende de la hora, así que el "servidor" lo calcula en cada pedido.
+// Un viaje finalizado a mano no se atrasa más: ya terminó.
 function withDelays(load: LoadDetail, now: Date): LoadDetail {
+  if (load.closure) return load
   return {
     ...load,
     delay: getDelay(load.status, load, now),
@@ -95,12 +109,16 @@ function summarize(loads: Load[]): LoadsSummary {
   }
 }
 
+// Las de Mis cargas: las que siguen en viaje y las entregadas hace menos de 30 días.
+function readActive(): LoadDetail[] {
+  const now = new Date()
+  return readAll().filter((load) => isMine(load) && isActiveLoad(load, now))
+}
+
 // Simulates GET /api/loads?page=1&limit=12&search=...&status=...
 export async function getLoads({ page, limit, search = '', status }: LoadsParams): Promise<LoadsPage> {
   await wait(500)
-  const mine = readAll()
-    .filter((load) => MY_LOAD_IDS.has(load.id))
-    .map(toListItem)
+  const mine = readActive().map(toListItem)
   const text = search.trim().toLowerCase()
   const matches = mine
     .filter((load) => matchesSearch(load, text))
@@ -136,19 +154,17 @@ export async function getLoad(id: string): Promise<LoadDetail> {
 // Un MIC cuenta como atrasado si él o alguna de sus CRT lo está.
 export async function getLoadsBoard(): Promise<LoadsBoard> {
   await wait(500)
-  const items: BoardItem[] = readAll()
-    .filter((load) => MY_LOAD_IDS.has(load.id))
-    .map((load) => {
-      const delayedWaybills = load.waybills.filter((w) => w.delay).map((w) => w.number)
-      const delay = load.delay ?? load.waybills.find((w) => w.delay)?.delay ?? null
-      return {
-        load: toListItem(load),
-        sender: load.waybills[0]?.sender.name ?? load.company,
-        delay,
-        delayedWaybills,
-        internalNote: load.internalNote,
-      }
-    })
+  const items: BoardItem[] = readActive().map((load) => {
+    const delayedWaybills = load.waybills.filter((w) => w.delay).map((w) => w.number)
+    const delay = load.delay ?? load.waybills.find((w) => w.delay)?.delay ?? null
+    return {
+      load: toListItem(load),
+      sender: load.waybills[0]?.sender.name ?? load.company,
+      delay,
+      delayedWaybills,
+      internalNote: load.internalNote,
+    }
+  })
 
   const byStatus = Object.fromEntries(LOAD_STATUSES.map((status) => [status, [] as BoardItem[]])) as Record<
     LoadStatus,
@@ -171,6 +187,7 @@ export async function setWaybillsStatus(loadId: string, numbers: string[], statu
   let updated: LoadDetail | undefined
   const loads = readAll().map((load) => {
     if (load.id !== loadId) return load
+    if (load.closure) throw new Error(`El ${load.mic} ya se finalizó.`)
     const waybills: Waybill[] = load.waybills.map((w) => (wanted.has(w.number) ? { ...w, status } : w))
     updated = { ...load, waybills }
     return updated
@@ -224,10 +241,10 @@ function readAsDataUrl(file: File): Promise<string> {
 
 // Simulates POST /api/loads/:id/files   (multipart/form-data, con el archivo)
 export async function addAttachment(loadId: string, waybill: string | null, file: File): Promise<LoadDetail> {
+  const problem = fileProblem(file) // la misma regla que usa el formulario
+  if (problem) throw new Error(problem)
   const isPdf = file.type === 'application/pdf'
-  if (!isPdf && !file.type.startsWith('image/')) throw new Error('Sólo se pueden subir imágenes o PDF.')
   const sizeKb = Math.ceil(file.size / 1024)
-  if (sizeKb > MAX_FILE_KB) throw new Error('El archivo pesa más de 1 MB.')
 
   const attachment: Attachment = {
     id: crypto.randomUUID(),
@@ -252,7 +269,8 @@ export async function removeAttachment(loadId: string, waybill: string | null, f
 // El viaje con el próximo paso hecho, a la hora `now`. Función pura: no guarda nada.
 function applyNextStep(load: LoadDetail, now: string): LoadDetail {
   if (load.status === 'delivered') throw new Error(`El ${load.mic} ya está entregado.`)
-​
+  if (load.closure) throw new Error(`El ${load.mic} ya se finalizó.`)
+
   const stop = nextStop(load.customsStops)
   if (!stop) {
     // Ya pasó todas las aduanas: lo que sigue es la entrega.
@@ -263,7 +281,7 @@ function applyNextStep(load: LoadDetail, now: string): LoadDetail {
       waybills: load.waybills.map((w) => ({ ...w, status: 'delivered' })),
     }
   }
-​
+
   // Si no entró, se registra el ingreso y pasa a "En aduana"; si ya estaba adentro, el egreso y vuelve a "En tránsito".
   const entering = stop.enteredAt === null
   const status = entering ? 'customs' : 'in_transit'
@@ -276,7 +294,7 @@ function applyNextStep(load: LoadDetail, now: string): LoadDetail {
     waybills: load.waybills.map((w) => (w.status === 'delivered' ? w : { ...w, status })),
   }
 }
-​
+
 // Simulates POST /api/loads/advance  { ids }
 // "Siguiente": cada MIC avanza a su próximo paso y se guarda la hora (la pone el servidor, no la pantalla).
 export async function advanceLoads(ids: string[]): Promise<void> {
@@ -284,10 +302,12 @@ export async function advanceLoads(ids: string[]): Promise<void> {
   const wanted = new Set(ids)
   const now = new Date().toISOString()
   writeAll(
-    readStored().map((load) => (wanted.has(load.id) && load.status !== 'delivered' ? applyNextStep(load, now) : load)),
+    readStored().map((load) =>
+      wanted.has(load.id) && load.status !== 'delivered' && !load.closure ? applyNextStep(load, now) : load,
+    ),
   )
 }
-​
+
 // Simulates POST /api/loads/:id/advance  (lo mismo, para un MIC, y devuelve el MIC actualizado)
 export async function advanceLoad(loadId: string): Promise<LoadDetail> {
   await wait(400)
@@ -300,4 +320,123 @@ export async function advanceLoad(loadId: string): Promise<LoadDetail> {
   if (!updated) throw new Error('No encontramos esa carga.')
   writeAll(loads)
   return withDelays(updated, new Date())
+}
+
+// ---- Cerrar un viaje a mano ----
+
+// Simulates POST /api/loads/:id/close  { reason, note }
+// Para cuando el viaje no termina con la entrega: se cargó mal, chocó, se canceló…
+// No se borra nada: el MIC queda con su motivo y pasa al Historial.
+export async function closeLoad(user: User, loadId: string, { reason, note }: CloseLoadInput): Promise<LoadDetail> {
+  await wait(400)
+  if (CLOSURE_REASONS[reason].adminOnly && user.role !== 'admin') throw new Error('Sólo un administrador puede anular.')
+  if (note.trim().length < 5) throw new Error('Contá qué pasó (al menos 5 letras).')
+
+  let updated: LoadDetail | undefined
+  const loads = readStored().map((load) => {
+    if (load.id !== loadId) return load
+    if (load.status === 'delivered') throw new Error(`El ${load.mic} ya está entregado.`)
+    if (load.closure) throw new Error(`El ${load.mic} ya se finalizó.`)
+    updated = {
+      ...load,
+      closure: { reason, note: note.trim(), closedAt: new Date().toISOString(), closedBy: user.name },
+    }
+    return updated
+  })
+  if (!updated) throw new Error('No encontramos esa carga.')
+  writeAll(loads)
+  return withDelays(updated, new Date())
+}
+
+// ---- Historial ----
+
+function toHistoryItem(load: LoadDetail): HistoryItem | null {
+  const outcome = getOutcome(load)
+  const closedAt = getClosedAt(load)
+  if (!outcome || !closedAt) return null // sigue en viaje: no es historia todavía
+
+  const sum = (pick: (w: Waybill) => number) => load.waybills.reduce((total, w) => total + pick(w), 0)
+  return {
+    id: load.id,
+    mic: load.mic,
+    crts: load.crts,
+    carrier: load.carrier,
+    sender: load.waybills[0]?.sender.name ?? load.company,
+    receiver: load.waybills[0]?.receiver.name ?? '—',
+    origin: load.origin,
+    destination: load.destination,
+    departedAt: load.departedAt,
+    closedAt,
+    outcome,
+    note: load.closure?.note ?? '',
+    closedBy: load.closure?.closedBy ?? '',
+    billable: isBillable(outcome),
+    packages: sum((w) => w.packages),
+    weightKg: sum((w) => w.weightKg),
+    valueUsd: sum((w) => w.valueUsd),
+  }
+}
+
+// Simulates GET /api/loads/history?from=2026-11-01&to=2026-11-30   (sólo admin)
+// Todos los viajes terminados (entregados o cerrados a mano) cuya fecha de cierre cae en el rango,
+// del más nuevo al más viejo. Sin paginar: para un mes son pocos, y el Excel los necesita todos.
+export async function getLoadHistory(user: User, range: DateRange): Promise<HistoryItem[]> {
+  await wait(500)
+  if (user.role !== 'admin') throw new Error('No tenés permiso para ver el historial.')
+  return readAll()
+    .filter(isMine)
+    .map(toHistoryItem)
+    .filter((item): item is HistoryItem => item !== null && isInRange(item.closedAt, range))
+    .sort((a, b) => b.closedAt.localeCompare(a.closedAt))
+}
+
+// ---- Nueva carga ----
+
+// Simulates POST /api/loads  (devuelve 201 con el MIC creado, o 409 si el número ya existe)
+export async function createLoad(input: NewLoad): Promise<LoadDetail> {
+  await wait(600)
+  const loads = readStored()
+  const mic = input.mic.trim().toUpperCase()
+  if (loads.some((load) => load.mic === mic)) throw new Error(`Ya existe el ${mic}. Fijate el número.`)
+
+  const id = crypto.randomUUID()
+  const issuedAt = new Date().toISOString()
+  const load: LoadDetail = {
+    id,
+    mic,
+    company: input.sender.name,
+    origin: input.origin,
+    destination: input.destination,
+    location: input.location,
+    status: 'in_transit',
+    crts: input.waybills.map((w) => w.number),
+    products: input.waybills.length,
+    carrier: input.carrier,
+    truck: input.truck,
+    departedAt: input.departedAt,
+    expectedAtDestination: input.expectedAtDestination,
+    customsStops: input.customsStops.map((stop, i) => ({
+      ...stop,
+      id: `${id}-${i + 1}`,
+      enteredAt: null,
+      leftAt: null,
+    })),
+    deliveredAt: null,
+    closure: null,
+    delay: null,
+    internalNote: '',
+    attachments: [],
+    waybills: input.waybills.map((w) => ({
+      ...w,
+      status: 'in_transit',
+      sender: input.sender,
+      receiver: input.receiver,
+      issuedAt,
+      delay: null,
+      internalNote: '',
+      attachments: [],
+    })),
+  }
+  writeAll([load, ...loads])
+  return withDelays(load, new Date())
 }

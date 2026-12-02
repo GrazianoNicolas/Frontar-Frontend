@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/features/auth'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 import { useIsDesktop } from '@/shared/hooks/useIsDesktop'
 import { useSelection } from '@/shared/hooks/useSelection'
+import { DELIVERED_VISIBLE_DAYS } from '../constants'
 import { useLoads } from '../hooks/useLoads'
 import type { LoadsParams, StatusFilter } from '../types'
 import { LoadsList } from './LoadsList'
@@ -14,6 +17,7 @@ import { StatusSelectionBar } from './StatusSelectionBar'
 const PAGE_SIZE = 12
 
 export function PaginatedLoads() {
+  const { user } = useAuth()
   const isDesktop = useIsDesktop()
   const [page, setPage] = useState(1)
   const [mobilePages, setMobilePages] = useState(1)
@@ -62,14 +66,7 @@ export function PaginatedLoads() {
   } else if (total === 0) {
     content = <p className="text-muted-foreground">No encontramos cargas con esos filtros.</p>
   } else {
-    content = (
-      <LoadsList
-        loads={loads}
-        total={total}
-        selection={selection}
-        onAdvance={(id) => advance([id])}
-      />
-    )
+    content = <LoadsList loads={loads} total={total} selection={selection} onAdvance={(id) => advance([id])} />
   }
 
   return (
@@ -83,6 +80,17 @@ export function PaginatedLoads() {
         onStatusChange={changeStatus}
         summary={summary}
       />
+
+      {status === 'delivered' && (
+        <p className="text-sm text-muted-foreground">
+          Se ven las entregadas de los últimos {DELIVERED_VISIBLE_DAYS} días.{' '}
+          {user.role === 'admin' && (
+            <Link to="/loads/history" className="font-medium text-blue-700 hover:underline">
+              Las anteriores están en el Historial.
+            </Link>
+          )}
+        </p>
+      )}
 
       {selectedIds.length > 0 && (
         <StatusSelectionBar

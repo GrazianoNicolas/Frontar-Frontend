@@ -1,4 +1,6 @@
 export { CompanyLoads } from './components/CompanyLoads'
+export { HistoryScreen } from './components/HistoryScreen'
+export { NewLoadForm } from './components/NewLoadForm'
 export { LoadDetail } from './components/LoadDetail'
 export { LoadsBoard } from './components/LoadsBoard'
 export { LoadWorkspace } from './components/LoadWorkspace'

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
+import { useAuth } from '@/features/auth'
 import {
   addAttachment,
+  closeLoad,
   getLoad,
   advanceLoad,
   removeAttachment,
   saveInternalNote,
   setWaybillsStatus,
 } from '../api/loadsService'
-import type { LoadDetail, LoadStatus } from '../types'
+import type { CloseLoadInput, LoadDetail, LoadStatus } from '../types'
 
 type Result = {
   id?: string
@@ -18,6 +20,7 @@ type Result = {
 // Un MIC completo, con sus CRT. Igual que useCompany: guardamos el id de la respuesta
 // para no mostrar el MIC anterior mientras llega el nuevo.
 export function useLoad(id: string) {
+  const { user } = useAuth()
   const [result, setResult] = useState<Result>({})
 
   useEffect(() => {
@@ -59,6 +62,11 @@ export function useLoad(id: string) {
     setResult({ id, load: await advanceLoad(id) })
   }
 
+  // "Finalizar": cierra el viaje con un motivo (anulada, incidente u otro).
+  async function close(input: CloseLoadInput) {
+    setResult({ id, load: await closeLoad(user, id, input) })
+  }
+​
   const ready = result.id === id
   return {
     load: ready ? result.load : undefined,
@@ -69,5 +77,6 @@ export function useLoad(id: string) {
     addFile,
     removeFile,
     advance,
+    close,
   }
 }

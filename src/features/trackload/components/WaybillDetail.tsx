@@ -1,7 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useLoad } from '../hooks/useLoad'
+import { useCurrentLoad } from '../hooks/useCurrentLoad'
 import { formatDate, formatNumber, formatUsd } from '../utils/format'
 import { AttachmentsCard } from './AttachmentsCard'
 import { ChangeStatusMenu } from './ChangeStatusMenu'
@@ -13,30 +12,20 @@ import { LoadParties } from './LoadParties'
 import { StatusBadge } from './StatusBadge'
 
 type WaybillDetailProps = {
-  loadId: string
   number: string
 }
 
-// Una carta de porte (CRT). Pide el MIC entero y busca adentro la CRT: así sabemos el camión y el transportista.
-export function WaybillDetail({ loadId, number }: WaybillDetailProps) {
-  const { load, loading, error, changeWaybillsStatus, saveNote, addFile, removeFile } = useLoad(loadId)
+// La ventana de una CRT. Busca su CRT adentro del MIC que ya trajo LoadWorkspace.
+export function WaybillDetail({ number }: WaybillDetailProps) {
+  const { load, changeWaybillsStatus, saveNote, addFile, removeFile } = useCurrentLoad()
 
-  if (loading) {
-    return (
-      <div className="grid gap-4">
-        <Skeleton className="h-16" />
-        <Skeleton className="h-40" />
-      </div>
-    )
-  }
-
-  const waybill = load?.waybills.find((w) => w.number === number)
-  if (error || !load || !waybill) return <p className="text-red-600">{error ?? 'No encontramos esa carta de porte.'}</p>
+  const waybill = load.waybills.find((w) => w.number === number)
+  if (!waybill) return <p className="text-red-600">No encontramos esa carta de porte en el {load.mic}.</p>
 
   return (
     <div className="grid gap-6">
       <DetailHeader
-        back={{ to: `/loads/${load.id}`, label: load.mic }}
+        back={{ to: '/loads', label: 'Mis cargas' }}
         title={waybill.number}
         badge={<StatusBadge status={waybill.status} />}
         subtitle={
@@ -49,7 +38,13 @@ export function WaybillDetail({ loadId, number }: WaybillDetailProps) {
           </>
         }
         actions={
-          <ChangeStatusMenu current={waybill.status} onChange={(status) => changeWaybillsStatus([waybill.number], status)} />
+          // Si el MIC se finalizó, sus CRT quedan como estaban: ya no se cambian.
+          !load.closure && (
+            <ChangeStatusMenu
+              current={waybill.status}
+              onChange={(status) => changeWaybillsStatus([waybill.number], status)}
+            />
+          )
         }
       />
 
