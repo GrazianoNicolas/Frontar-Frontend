@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getLoads, setLoadsStatus } from '../api/loadsService'
-import type { LoadStatus, LoadsPage, LoadsParams } from '../types'
+import { advanceLoads, getLoads } from '../api/loadsService'
+import type { LoadsPage, LoadsParams } from '../types'
 
 type Result = {
   key: string
@@ -31,13 +31,14 @@ export function useLoads({ page, limit, search = '', status }: LoadsParams) {
     }
   }, [key, page, limit, search, status])
 
-  async function changeLoadsStatus(ids: string[], newStatus: LoadStatus) {
-    await setLoadsStatus(ids, newStatus)
+  // "Siguiente" en una tarjeta (o en varias tildadas).
+  async function advance(ids: string[]) {
+    await advanceLoads(ids)
     setVersion((v) => v + 1)
   }
 
   return {
-    changeLoadsStatus,
+    advance,
     loads: result.data?.items ?? [],
     total: result.data?.total ?? 0,
     summary: result.data?.summary,

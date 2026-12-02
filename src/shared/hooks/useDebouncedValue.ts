@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-// Returns the value only after it stops changing for `delay` ms.
+// Devuelve el valor recién cuando deja de cambiar durante `delay` ms.
 export function useDebouncedValue<T>(value: T, delay = 300) {
   const [debounced, setDebounced] = useState(value)
 

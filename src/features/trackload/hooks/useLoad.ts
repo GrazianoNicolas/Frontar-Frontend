@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import {
   addAttachment,
   getLoad,
+  advanceLoad,
   removeAttachment,
   saveInternalNote,
-  setLoadsStatus,
   setWaybillsStatus,
 } from '../api/loadsService'
 import type { LoadDetail, LoadStatus } from '../types'
@@ -37,11 +37,6 @@ export function useLoad(id: string) {
     }
   }, [id])
 
-  async function changeStatus(status: LoadStatus) {
-    await setLoadsStatus([id], status)
-    setResult({ id, load: await getLoad(id) })
-  }
-
   async function changeWaybillsStatus(numbers: string[], status: LoadStatus) {
     setResult({ id, load: await setWaybillsStatus(id, numbers, status) })
   }
@@ -59,15 +54,20 @@ export function useLoad(id: string) {
     setResult({ id, load: await removeAttachment(id, waybill, fileId) })
   }
 
+  // "Siguiente": ingreso o egreso de la aduana que sigue, o la entrega. La hora la pone el servidor.
+  async function advance() {
+    setResult({ id, load: await advanceLoad(id) })
+  }
+
   const ready = result.id === id
   return {
     load: ready ? result.load : undefined,
     loading: !ready,
     error: ready ? result.error : undefined,
-    changeStatus,
     changeWaybillsStatus,
     saveNote,
     addFile,
     removeFile,
+    advance,
   }
 }

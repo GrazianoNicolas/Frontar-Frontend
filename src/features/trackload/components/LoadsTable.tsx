@@ -1,24 +1,20 @@
 import { ArrowRight, MapPin } from 'lucide-react'
 import { Link } from 'react-router'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Selection } from '@/shared/hooks/useSelection'
 import type { Load } from '../types'
+import { NextStepButton } from './NextStepButton'
+import { NextStepText } from './NextStepText'
 import { StatusBadge } from './StatusBadge'
 
 type LoadsTableProps = {
   loads: Load[]
   selection?: Selection // si no viene, no hay checks
+  onAdvance?: (id: string) => Promise<void> // si viene, cada fila tiene el próximo paso y "Siguiente"
 }
 
-export function LoadsTable({ loads, selection }: LoadsTableProps) {
+export function LoadsTable({ loads, selection, onAdvance }: LoadsTableProps) {
   const ids = loads.map((load) => load.id)
   const checkedCount = selection ? ids.filter(selection.isSelected).length : 0
   const allChecked = checkedCount > 0 && checkedCount === ids.length
@@ -43,6 +39,7 @@ export function LoadsTable({ loads, selection }: LoadsTableProps) {
             <TableHead>Ubicación</TableHead>
             <TableHead>Estado</TableHead>
             <TableHead>Cartas de porte</TableHead>
+            {onAdvance && <TableHead>Próximo paso</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -86,6 +83,14 @@ export function LoadsTable({ loads, selection }: LoadsTableProps) {
                   </Link>
                 ))}
               </TableCell>
+              {onAdvance && (
+                <TableCell className="pr-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <NextStepText step={load.nextStep} />
+                    {load.nextStep && <NextStepButton step={load.nextStep} onAdvance={() => onAdvance(load.id)} />}
+                  </div>
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>

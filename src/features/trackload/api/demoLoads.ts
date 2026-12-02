@@ -35,4 +35,15 @@ export const DEMO_LOADS: Load[] = [
     crts: ['CRT-410'],
     products: 3,
   },
+  {
+    id: '4',
+    mic: 'MIC-1238',
+    company: 'Granos del Litoral S.A.',
+    origin: { city: 'Rosario', country: 'Argentina' },
+    destination: { city: 'Porto Alegre', country: 'Brasil' },
+    location: 'Paso de los Libres – Uruguaiana',
+    status: 'in_transit',
+    crts: ['CRT-515', 'CRT-516'],
+    products: 4,
+  },
 ]

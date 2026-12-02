@@ -1,4 +1,4 @@
-import type { DelayKind, LoadStatus } from './types'
+import type { DelayKind, LoadStatus, NextStepKind } from './types'
 
 export const STATUS_LABELS: Record<LoadStatus, string> = {
   in_transit: 'En tránsito',
@@ -17,4 +17,10 @@ export const SEVERE_DELAY_HOURS = 12
 export const DELAY_LABELS: Record<DelayKind, string> = {
   customs: 'No llegó a la aduana',
   destination: 'No llegó a destino',
+}
+// Lo que dice el próximo paso: "Ingreso a Aduana Los Horcones", "Entrega en Mendoza".
+export const NEXT_STEP_LABELS: Record<NextStepKind, string> = {
+  enter: 'Ingreso a',
+  leave: 'Egreso de',
+  deliver: 'Entrega en',
 }

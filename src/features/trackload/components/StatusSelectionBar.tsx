@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { ArrowRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { LoadStatus } from '../types'
 import { ChangeStatusMenu } from './ChangeStatusMenu'
@@ -7,18 +7,19 @@ import { ChangeStatusMenu } from './ChangeStatusMenu'
 type StatusSelectionBarProps = {
   count: number
   noun: [string, string] // singular y plural: ['carga', 'cargas'] o ['CRT', 'CRT']
-  onChangeStatus: (status: LoadStatus) => Promise<void>
+  onChangeStatus?: (status: LoadStatus) => Promise<void> // las CRT: se elige el estado
+  onAdvance?: () => Promise<void> // los MIC: cada uno avanza a su próximo paso
   onClear: () => void
 }
 
 // Aparece cuando tildaste algo. Cambia el estado de todo lo tildado de una vez.
-export function StatusSelectionBar({ count, noun, onChangeStatus, onClear }: StatusSelectionBarProps) {
+export function StatusSelectionBar({ count, noun, onChangeStatus, onAdvance, onClear }: StatusSelectionBarProps) {
   const [saving, setSaving] = useState(false)
 
-  async function handleChange(status: LoadStatus) {
+  async function run(action: () => Promise<void>) {
     setSaving(true)
     try {
-      await onChangeStatus(status)
+      await action()
       onClear()
     } finally {
       setSaving(false)
@@ -35,7 +36,15 @@ export function StatusSelectionBar({ count, noun, onChangeStatus, onClear }: Sta
           <X />
           Quitar selección
         </Button>
-        <ChangeStatusMenu disabled={saving} onChange={handleChange} />
+        {onAdvance && (
+          <Button size="sm" disabled={saving} onClick={() => run(onAdvance)}>
+            Siguiente paso
+            <ArrowRight />
+          </Button>
+        )}
+        {onChangeStatus && (
+          <ChangeStatusMenu disabled={saving} onChange={(status) => run(() => onChangeStatus(status))} />
+        )}
       </div>
     </div>
   )

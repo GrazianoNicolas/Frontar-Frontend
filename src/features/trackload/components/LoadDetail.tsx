@@ -1,10 +1,11 @@
 import { ArrowRight } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useSelection } from '@/shared/hooks/useSelection'
-import { useLoad } from '../hooks/useLoad'
+import { useCurrentLoad } from '../hooks/useCurrentLoad'
 import { formatDate, formatDateTime } from '../utils/format'
+import { getNextStep } from '../utils/progress'
 import { AttachmentsCard } from './AttachmentsCard'
-import { ChangeStatusMenu } from './ChangeStatusMenu'
+import { CustomsTimeline } from './CustomsTimeline'
+import { NextStepButton } from './NextStepButton'
 import { DelayAlert } from './DelayAlert'
 import { DetailHeader } from './DetailHeader'
 import { InfoList } from './InfoList'
@@ -14,26 +15,12 @@ import { StatusBadge } from './StatusBadge'
 import { StatusSelectionBar } from './StatusSelectionBar'
 import { WaybillsTable } from './WaybillsTable'
 
-type LoadDetailProps = {
-  loadId: string
-}
-
-// "Ver operación": el MIC completo, con las tres empresas, el camión y sus CRT.
-export function LoadDetail({ loadId }: LoadDetailProps) {
-  const { load, loading, error, changeStatus, changeWaybillsStatus, saveNote, addFile, removeFile } = useLoad(loadId)
+// La ventana del MIC: las tres empresas, el camión y sus CRT. El MIC lo trae LoadWorkspace.
+export function LoadDetail() {
+  const { load, changeWaybillsStatus, saveNote, addFile, removeFile, advance } = useCurrentLoad()
   const selection = useSelection()
 
-  if (loading) {
-    return (
-      <div className="grid gap-4">
-        <Skeleton className="h-16" />
-        <Skeleton className="h-40" />
-        <Skeleton className="h-60" />
-      </div>
-    )
-  }
-  if (error || !load) return <p className="text-red-600">{error ?? 'No encontramos esa carga.'}</p>
-
+  const nextStep = getNextStep(load)
   const { sender, receiver } = load.waybills[0] // en un MIC, todas las CRT van del mismo remitente al mismo destinatario
   const selected = load.waybills.filter((waybill) => selection.isSelected(waybill.number)).map((w) => w.number)
 
@@ -44,43 +31,50 @@ export function LoadDetail({ loadId }: LoadDetailProps) {
         title={load.mic}
         badge={<StatusBadge status={load.status} />}
         subtitle={`Manifiesto internacional de carga · Salió el ${formatDate(load.departedAt)}`}
-        actions={<ChangeStatusMenu current={load.status} onChange={changeStatus} />}
+        actions={nextStep && <NextStepButton step={nextStep} onAdvance={advance} withLabel />}
       />
 
       {load.delay && <DelayAlert delay={load.delay} />}
 
       <LoadParties carrier={load.carrier} sender={sender} receiver={receiver} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <InfoList
-          title="Recorrido"
-          items={[
-            {
-              label: 'Desde → hasta',
-              value: (
-                <span className="flex flex-wrap items-center gap-1.5">
-                  {load.origin.city}, {load.origin.country}
-                  <ArrowRight className="size-4 text-muted-foreground" />
-                  {load.destination.city}, {load.destination.country}
-                </span>
-              ),
-            },
-            { label: 'Paso fronterizo', value: load.location },
-            { label: 'Aduana de partida', value: load.customsExit },
-            { label: 'Aduana de destino', value: load.customsEntry },
-            { label: 'Llegada esperada a la aduana', value: formatDateTime(load.expectedAtCustoms) },
-            { label: 'Llegada esperada a destino', value: formatDateTime(load.expectedAtDestination) },
-          ]}
-        />
-        <InfoList
-          title="Camión"
-          items={[
-            { label: 'Patente del camión', value: load.truck.plate },
-            { label: 'Patente del semirremolque', value: load.truck.trailerPlate },
-            { label: 'Chofer', value: load.truck.driver },
-            { label: 'Documento', value: load.truck.driverId },
-          ]}
-        />
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <CustomsTimeline load={load} onRegister={advance} />
+        <div className="grid gap-4">
+          <InfoList
+            title="Recorrido"
+            items={[
+              {
+                label: 'Desde → hasta',
+                value: (
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {load.origin.city}, {load.origin.country}
+                    <ArrowRight className="size-4 text-muted-foreground" />
+                    {load.destination.city}, {load.destination.country}
+                  </span>
+                ),
+              },
+              { label: 'Paso fronterizo', value: load.location },
+              { label: 'Salida', value: formatDateTime(load.departedAt) },
+              {
+                label: 'Llegada esperada a destino',
+                value: formatDateTime(load.expectedAtDestination),
+              },
+            ]}
+          />
+          <InfoList
+            title="Camión"
+            items={[
+              { label: 'Patente del camión', value: load.truck.plate },
+              {
+                label: 'Patente del semirremolque',
+                value: load.truck.trailerPlate,
+              },
+              { label: 'Chofer', value: load.truck.driver },
+              { label: 'Documento', value: load.truck.driverId },
+            ]}
+          />
+        </div>
       </div>
 
       {/* null = son del MIC (no de una CRT) */}

@@ -16,3 +16,12 @@ export function formatHours(hours: number) {
   const rest = hours % 24
   return rest === 0 ? `${days} d` : `${days} d ${rest} h`
 }
+
+// Cuánto tiempo pasó entre dos fechas: "45 min", "1 h 15 min"
+export function formatDuration(fromIso: string, toIso: string) {
+  const minutes = Math.round((new Date(toIso).getTime() - new Date(fromIso).getTime()) / 60_000)
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) return `${rest} min`
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
+}

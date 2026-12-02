@@ -28,7 +28,7 @@ export function PaginatedLoads() {
     status: status === 'all' ? undefined : status,
   }
 
-  const { loads, total, summary, loading, error, changeLoadsStatus } = useLoads(params)
+  const { loads, total, summary, loading, error, advance } = useLoads(params)
   const selectedIds = loads.filter((load) => selection.isSelected(load.id)).map((load) => load.id)
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -62,7 +62,14 @@ export function PaginatedLoads() {
   } else if (total === 0) {
     content = <p className="text-muted-foreground">No encontramos cargas con esos filtros.</p>
   } else {
-    content = <LoadsList loads={loads} total={total} selection={selection} />
+    content = (
+      <LoadsList
+        loads={loads}
+        total={total}
+        selection={selection}
+        onAdvance={(id) => advance([id])}
+      />
+    )
   }
 
   return (
@@ -81,7 +88,7 @@ export function PaginatedLoads() {
         <StatusSelectionBar
           count={selectedIds.length}
           noun={['carga', 'cargas']}
-          onChangeStatus={(status) => changeLoadsStatus(selectedIds, status)}
+          onAdvance={() => advance(selectedIds)}
           onClear={selection.clear}
         />
       )}

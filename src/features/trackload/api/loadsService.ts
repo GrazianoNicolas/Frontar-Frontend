@@ -1,12 +1,25 @@
 import { LOAD_STATUSES } from '../constants'
-import type { Attachment, BoardItem, InternalInfo, Load, LoadDetail, LoadStatus, LoadsBoard, LoadsPage, LoadsParams, LoadsSummary, Waybill } from '../types'
-import { getDelay } from '../utils/delay'
+import type {
+  Attachment,
+  BoardItem,
+  InternalInfo,
+  Load,
+  LoadDetail,
+  LoadStatus,
+  LoadsBoard,
+  LoadsPage,
+  LoadsParams,
+  LoadsSummary,
+  Waybill,
+} from '../types'
+import { getDelay, nextStop } from '../utils/delay'
+import { getNextStep } from '../utils/progress'
 import { DEMO_COMPANY_LOADS } from './demoCompanyLoads'
 import { buildLoadDetail } from './demoLoadDetails'
 import { DEMO_LOADS } from './demoLoads'
 
-// v3: desde que las cargas tienen horarios, notas y archivos (si tenías guardada una versión vieja, se ignora).
-const STORAGE_KEY = 'frontar:loads:v3'
+// v5: desde que el MIC tiene el recorrido por aduanas y la hora de entrega (si tenías guardada una versión vieja, se ignora).
+const STORAGE_KEY = 'frontar:loads:v5'
 const MAX_FILE_KB = 1024
 
 // 30 fake loads, built from the sample ones.
@@ -59,9 +72,10 @@ function writeAll(loads: LoadDetail[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(clean))
 }
 
-// La lista sólo necesita lo de la tarjeta: le sacamos el detalle (como haría el servidor).
-function toListItem({ id, mic, company, origin, destination, location, status, crts, products }: LoadDetail): Load {
-  return { id, mic, company, origin, destination, location, status, crts, products }
+// La lista sólo necesita lo de la tarjeta (y cuál es el próximo paso): le sacamos el detalle, como haría el servidor.
+function toListItem(load: LoadDetail): Load {
+  const { id, mic, company, origin, destination, location, status, crts, products } = load
+  return { id, mic, company, origin, destination, location, status, crts, products, nextStep: getNextStep(load) }
 }
 
 function matchesSearch(load: Load, text: string) {
@@ -84,7 +98,9 @@ function summarize(loads: Load[]): LoadsSummary {
 // Simulates GET /api/loads?page=1&limit=12&search=...&status=...
 export async function getLoads({ page, limit, search = '', status }: LoadsParams): Promise<LoadsPage> {
   await wait(500)
-  const mine = readAll().filter((load) => MY_LOAD_IDS.has(load.id)).map(toListItem)
+  const mine = readAll()
+    .filter((load) => MY_LOAD_IDS.has(load.id))
+    .map(toListItem)
   const text = search.trim().toLowerCase()
   const matches = mine
     .filter((load) => matchesSearch(load, text))
@@ -102,7 +118,9 @@ export async function getLoads({ page, limit, search = '', status }: LoadsParams
 export async function getCompanyLoads(companyId: string): Promise<Load[]> {
   await wait(500)
   const ids = new Set((DEMO_COMPANY_LOADS[companyId] ?? []).map((load) => load.id))
-  return readAll().filter((load) => ids.has(load.id)).map(toListItem)
+  return readAll()
+    .filter((load) => ids.has(load.id))
+    .map(toListItem)
 }
 
 // Simulates GET /api/loads/:id  (el MIC con sus CRT y las tres empresas)
@@ -143,20 +161,6 @@ export async function getLoadsBoard(): Promise<LoadsBoard> {
   }
   delayed.sort((a, b) => (b.delay?.hours ?? 0) - (a.delay?.hours ?? 0))
   return { delayed, byStatus }
-}
-
-// Simulates PATCH /api/loads  { ids, status }
-// Cambia el estado de varios MIC de una vez. Sus CRT pasan al mismo estado.
-export async function setLoadsStatus(ids: string[], status: LoadStatus): Promise<void> {
-  await wait(500)
-  const wanted = new Set(ids)
-  writeAll(
-    readAll().map((load) =>
-      wanted.has(load.id)
-        ? { ...load, status, waybills: load.waybills.map((waybill) => ({ ...waybill, status })) }
-        : load,
-    ),
-  )
 }
 
 // Simulates PATCH /api/loads/:id/waybills  { numbers, status }
@@ -241,4 +245,59 @@ export async function addAttachment(loadId: string, waybill: string | null, file
 export async function removeAttachment(loadId: string, waybill: string | null, fileId: string): Promise<LoadDetail> {
   await wait(300)
   return updateInfo(loadId, waybill, (info) => ({ attachments: info.attachments.filter((a) => a.id !== fileId) }))
+}
+
+// ---- Avanzar el viaje ----
+
+// El viaje con el próximo paso hecho, a la hora `now`. Función pura: no guarda nada.
+function applyNextStep(load: LoadDetail, now: string): LoadDetail {
+  if (load.status === 'delivered') throw new Error(`El ${load.mic} ya está entregado.`)
+​
+  const stop = nextStop(load.customsStops)
+  if (!stop) {
+    // Ya pasó todas las aduanas: lo que sigue es la entrega.
+    return {
+      ...load,
+      status: 'delivered',
+      deliveredAt: now,
+      waybills: load.waybills.map((w) => ({ ...w, status: 'delivered' })),
+    }
+  }
+​
+  // Si no entró, se registra el ingreso y pasa a "En aduana"; si ya estaba adentro, el egreso y vuelve a "En tránsito".
+  const entering = stop.enteredAt === null
+  const status = entering ? 'customs' : 'in_transit'
+  return {
+    ...load,
+    status,
+    customsStops: load.customsStops.map((s) =>
+      s.id === stop.id ? { ...s, ...(entering ? { enteredAt: now } : { leftAt: now }) } : s,
+    ),
+    waybills: load.waybills.map((w) => (w.status === 'delivered' ? w : { ...w, status })),
+  }
+}
+​
+// Simulates POST /api/loads/advance  { ids }
+// "Siguiente": cada MIC avanza a su próximo paso y se guarda la hora (la pone el servidor, no la pantalla).
+export async function advanceLoads(ids: string[]): Promise<void> {
+  await wait(400)
+  const wanted = new Set(ids)
+  const now = new Date().toISOString()
+  writeAll(
+    readStored().map((load) => (wanted.has(load.id) && load.status !== 'delivered' ? applyNextStep(load, now) : load)),
+  )
+}
+​
+// Simulates POST /api/loads/:id/advance  (lo mismo, para un MIC, y devuelve el MIC actualizado)
+export async function advanceLoad(loadId: string): Promise<LoadDetail> {
+  await wait(400)
+  let updated: LoadDetail | undefined
+  const loads = readStored().map((load) => {
+    if (load.id !== loadId) return load
+    updated = applyNextStep(load, new Date().toISOString())
+    return updated
+  })
+  if (!updated) throw new Error('No encontramos esa carga.')
+  writeAll(loads)
+  return withDelays(updated, new Date())
 }

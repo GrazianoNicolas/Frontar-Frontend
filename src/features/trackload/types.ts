@@ -5,6 +5,9 @@ export type Place = {
   country: string
 }
 
+export type NextStepKind = 'enter' | 'leave' | 'deliver'
+export type NextStep = { kind: NextStepKind; place: string }
+
 export type Load = {
   id: string
   mic: string
@@ -15,6 +18,7 @@ export type Load = {
   status: LoadStatus
   crts: string[]
   products: number
+  nextStep?: NextStep | null // lo manda el servidor en la lista
 }
 
 export type LoadsView = 'cards' | 'rows'
@@ -45,6 +49,7 @@ export type Delay = {
   kind: DelayKind
   hours: number // cuántas horas pasaron desde que tenía que llegar
   expectedAt: string // fecha ISO en que tenía que llegar
+  place?: string // a qué aduana no llegó
 }
 
 // Un archivo adjunto: foto del precinto, el MIC escaneado, la factura…
@@ -101,10 +106,9 @@ export type LoadDetail = Load & InternalInfo & {
   carrier: Party // transportista
   truck: Truck
   departedAt: string // fecha ISO
-  customsExit: string // aduana de partida
-  customsEntry: string // aduana de destino
-  expectedAtCustoms: string // fecha ISO en que debería llegar a la aduana
+  customsStops: CustomsStop[] // el recorrido por aduanas, en orden
   expectedAtDestination: string // fecha ISO en que debería llegar a destino
+  deliveredAt: string | null // la hora en que se marcó como entregada
   delay: Delay | null
   waybills: Waybill[]
 }
@@ -122,3 +126,14 @@ export type LoadsBoard = {
   delayed: BoardItem[] // la columna de error
   byStatus: Record<LoadStatus, BoardItem[]> // el resto, cada uno en su estado
 }
+
+export type CustomsStop = {
+  id: string
+  office: string // 'Aduana de Uruguaiana'
+  country: string // 'Brasil'
+  expectedAt: string // fecha ISO en que debería llegar
+  enteredAt: string | null // ingreso: null si todavía no llegó
+  leftAt: string | null // egreso: null si no llegó o si sigue adentro
+}
+​
+export type CustomsMove = 'in' | 'out' // registrar ingreso / egreso

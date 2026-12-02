@@ -9,9 +9,10 @@ type LoadsListProps = {
   loads: Load[]
   total?: number
   selection?: Selection
+  onAdvance?: (id: string) => Promise<void>
 }
 
-export function LoadsList({ loads, total, selection }: LoadsListProps) {
+export function LoadsList({ loads, total, selection, onAdvance }: LoadsListProps) {
   const [view, setView] = useState<LoadsView>('cards')
 
   const cards = (
@@ -22,6 +23,7 @@ export function LoadsList({ loads, total, selection }: LoadsListProps) {
           load={load}
           selected={selection?.isSelected(load.id)}
           onToggle={selection ? () => selection.toggle(load.id) : undefined}
+          onAdvance={onAdvance ? () => onAdvance(load.id) : undefined}
         />
       ))}
     </div>
@@ -42,7 +44,7 @@ export function LoadsList({ loads, total, selection }: LoadsListProps) {
         <>
           <div className="lg:hidden">{cards}</div>
           <div className="hidden lg:block">
-            <LoadsTable loads={loads} selection={selection} />
+            <LoadsTable loads={loads} selection={selection} onAdvance={onAdvance} />
           </div>
         </>
       )}

@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { STATUS_LABELS } from '../constants'
+import { LOAD_STATUSES, STATUS_LABELS } from '../constants'
 import type { LoadsSummary, StatusFilter } from '../types'
 
 type LoadsToolbarProps = {
@@ -12,6 +12,7 @@ type LoadsToolbarProps = {
   summary?: LoadsSummary
 }
 
+// Sale de la lista de estados: si mañana sumás uno, aparece solo.
 const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'Todas' },
   ...LOAD_STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] })),

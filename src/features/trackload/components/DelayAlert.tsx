@@ -14,7 +14,7 @@ export function DelayAlert({ delay }: DelayAlertProps) {
       <AlertTriangle className="mt-0.5 size-5 shrink-0" />
       <div>
         <p className="font-semibold">
-          {DELAY_LABELS[delay.kind]}: {formatHours(delay.hours)} de atraso
+            {delay.place ? `No llegó a la ${delay.place}` : DELAY_LABELS[delay.kind]}: {formatHours(delay.hours)} de atraso
         </p>
         <p className="text-sm">Tenía que llegar el {formatDateTime(delay.expectedAt)}</p>
       </div>
