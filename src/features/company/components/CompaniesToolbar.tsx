@@ -6,7 +6,7 @@ import { EMPTY_FILTERS, TYPE_FILTER_OPTIONS } from '../constants'
 import { ALL } from '../types'
 import type { Company, CompanyFilters, CompanyStatus } from '../types'
 import { getLocationOptions, hasActiveFilters } from '../utils/filterCompanies'
-import { FilterSelect } from './FilterSelect'
+import { FilterSelect } from '../../../shared/components/FilterSelect'
 
 type CompaniesToolbarProps = {
   companies: Company[] // de acá salen los países, provincias y ciudades
